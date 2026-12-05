@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 import json
+from xml.etree import ElementTree
 
 from probeinterface import read_openephys, read_openephys_neuropixels, has_neuropixels_probes
 from probeinterface.neuropixels_tools import _parse_openephys_settings, _select_openephys_probe_info
@@ -36,6 +37,27 @@ def _assert_contact_ids_match_canonical_pattern(probe, label=""):
 
 
 ### TESTS ###
+def test_old_np2013_settings_with_lone_right_column_contact(tmp_path):
+    tree = ElementTree.parse(data_path / "OE_Neuropix-PXI-NP2-4shank" / "settings.xml")
+    np_probe = tree.find(".//NP_PROBE")
+    np_probe.set("probe_part_number", "NP2013")
+    channel_values = {
+        "CHANNELS": {"CH143": "0:0", "CH48": "0:1", "CH49": "0:1"},
+        "ELECTRODE_XPOS": {"CH143": "40", "CH48": "258", "CH49": "290"},
+        "ELECTRODE_YPOS": {"CH143": "705", "CH48": "0", "CH49": "0"},
+    }
+    for child_name, values in channel_values.items():
+        child = np_probe.find(child_name)
+        child.attrib.clear()
+        child.attrib.update(values)
+
+    settings = tmp_path / "settings.xml"
+    tree.write(settings)
+    probe = read_openephys_neuropixels(settings)
+    np.testing.assert_array_equal(probe.shank_ids, ["1", "1", "0"])
+    np.testing.assert_array_equal(probe.contact_positions, [[250, 0], [282, 0], [32, 705]])
+
+
 def test_NP2_OE_1_0():
     # NP2 1-shank
     probeA = read_openephys_neuropixels(
