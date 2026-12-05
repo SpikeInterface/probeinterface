@@ -56,6 +56,8 @@ def test_old_np2013_settings_with_lone_right_column_contact(tmp_path):
     probe = read_openephys_neuropixels(settings)
     np.testing.assert_array_equal(probe.shank_ids, ["1", "1", "0"])
     np.testing.assert_array_equal(probe.contact_positions, [[250, 0], [282, 0], [32, 705]])
+    np.testing.assert_array_equal(probe.contact_ids, ["s1e0", "s1e1", "s0e95"])
+    validate_probe_dict(probe.to_dict(array_as_list=True))
 
 
 def test_NP2_OE_1_0():
