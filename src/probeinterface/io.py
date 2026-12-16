@@ -831,7 +831,7 @@ def read_mearec(file: str | Path) -> Probe:
         elif shape == "square":
             shape_params = {"width": 2 * size}
         elif shape == "rect":
-            shape_params = {{"width": 2 * size[0], "height": 2 * size[1]}}
+            shape_params = {"width": 2 * size[0], "height": 2 * size[1]}
 
     # create contacts
     probe.set_contacts(positions_2d, shapes=shape, shape_params=shape_params)
