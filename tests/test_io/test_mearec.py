@@ -40,3 +40,19 @@ def test_mearec_small_file():
 
     set_of_x_values_as_int = {int(x) for x in x}
     assert set_of_x_values_as_int == {-18, 0, 18}  # Three columns in this positions
+
+
+def test_mearec_rect_contacts(tmp_path):
+    h5py = pytest.importorskip("h5py")
+    file_path = tmp_path / "mearec_rect.h5"
+    with h5py.File(file_path, "w") as f:
+        f["channel_positions"] = np.array([[0.0, 0.0, 0.0], [0.0, 0.0, 30.0], [0.0, 0.0, 60.0]])
+        electrodes = f.create_group("info/electrodes")
+        electrodes["shape"] = "rect"
+        electrodes["size"] = np.array([5.0, 10.0])
+        electrodes["sortlist"] = "null"
+
+    probe = read_mearec(file_path)
+
+    assert np.all(probe.contact_shapes == "rect")
+    assert np.all(probe.contact_shape_params == {"width": 10.0, "height": 20.0})
