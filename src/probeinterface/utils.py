@@ -132,6 +132,7 @@ def generate_unique_ids(min: int, max: int, n: int, trials: int = 20) -> np.ndar
 
     while len(np.unique(ids)) != len(ids) and i < trials:
         ids = np.random.randint(min, max, n)
+        i += 1
 
     if len(np.unique(ids)) != len(ids):
         raise ValueError(f"Can not generate {n} unique ids between {min} " f"and {max} in {trials} trials")
