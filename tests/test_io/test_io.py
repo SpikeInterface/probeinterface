@@ -5,8 +5,9 @@ from probeinterface import (
     read_BIDS_probe,
 )
 from probeinterface import read_prb, write_prb
+from probeinterface import ProbeGroup
 
-from probeinterface import generate_dummy_probe_group, generate_dummy_probe
+from probeinterface import generate_dummy_probe_group, generate_dummy_probe, generate_tetrode
 
 
 from pathlib import Path
@@ -221,6 +222,31 @@ def test_prb(tmp_path):
     # import matplotlib.pyplot as plt
     # plot_probe(probe)
     # plt.show()
+
+
+@pytest.mark.parametrize("group_mode", ["by_probe", "by_shank"])
+def test_write_prb_uses_plain_literals(tmp_path, group_mode):
+    """A PRB file is Python code that must run without imports."""
+    probegroup = ProbeGroup()
+    for i in range(2):
+        probe = generate_tetrode()
+        probe.move([i * 50, 0])
+        # one unwired contact per tetrode
+        probe.set_device_channel_indices([4 * i, 4 * i + 1, -1, 4 * i + 3])
+        probegroup.add_probe(probe)
+    file_path = tmp_path / "probe.prb"
+    write_prb(file_path, probegroup, group_mode=group_mode)
+
+    namespace = {}
+    exec(file_path.read_text(), namespace)
+
+    groups = namespace["channel_groups"]
+    assert len(groups) == 2
+    for group, probe in zip(groups.values(), probegroup.probes):
+        keep = probe.device_channel_indices >= 0
+        channels = probe.device_channel_indices[keep].tolist()
+        assert group["channels"] == channels
+        np.testing.assert_array_equal([group["geometry"][c] for c in channels], probe.contact_positions[keep])
 
 
 if __name__ == "__main__":

@@ -737,13 +737,13 @@ def write_prb(
             keep = channels >= 0
             #  channels -1 are not wired
 
-            chans = list(channels[keep])
+            chans = channels[keep].tolist()
             f.write(f"           'channels': {chans},\n")
             f.write("           'geometry':  {\n")
             for c in range(probe_or_shank.get_contact_count()):
                 if not keep[c]:
                     continue
-                pos = list(probe_or_shank.contact_positions[c, :])
+                pos = probe_or_shank.contact_positions[c, :].tolist()
                 f.write(f"               {channels[c]}: {pos},\n")
             f.write("           }\n")
             f.write("       },\n")
