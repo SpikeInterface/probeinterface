@@ -335,6 +335,30 @@ def test_copy_is_independent():
     assert probe.contact_ids[0] == "c0"
 
 
+@pytest.mark.parametrize("axes", ["xy", "yz", "xz"])
+def test_to_3d_and_to_2d_preserve_identity(axes):
+    probe = _annotated_probe()
+    probe.rotate_contacts(30)
+
+    probe_3d = probe.to_3d(axes=axes)
+
+    np.testing.assert_array_equal(probe_3d.contact_ids, probe.contact_ids)
+    np.testing.assert_array_equal(probe_3d.shank_ids, probe.shank_ids)
+    np.testing.assert_array_equal(probe_3d.device_channel_indices, probe.device_channel_indices)
+    assert probe_3d.annotations == probe.annotations
+    np.testing.assert_array_equal(probe_3d.contact_annotations["impedance"], probe.contact_annotations["impedance"])
+    # back in the same plane, nothing is lost
+    assert probe_3d.to_2d(axes=axes) == probe
+
+
+def test_to_2d_resets_orientation_of_contacts_outside_the_plane():
+    probe_3d = _annotated_probe().to_3d(axes="xy")
+    probe_3d.rotate(theta=60, axis="xz")
+    probe_2d = probe_3d.to_2d(axes="xy")
+
+    np.testing.assert_array_equal(probe_2d.contact_plane_axes[0], np.eye(2))
+
+
 def test_to_dict_array_as_list_does_not_modify_probe():
     probe = _annotated_probe()
 
