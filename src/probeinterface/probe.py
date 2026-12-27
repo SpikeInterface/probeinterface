@@ -693,7 +693,7 @@ class Probe:
         """
         Transform 2d probe to 3d probe.
 
-        Note: device_channel_indices are not copied.
+        Everything else (contact_ids, shank_ids, annotations, wiring, ...) is kept.
 
         Parameters
         ----------
@@ -702,60 +702,43 @@ class Probe:
         """
         assert self.ndim == 2, "to convert to_3d you should start with a 2d probe"
 
-        probe3d = Probe(ndim=3, si_units=self.si_units)
-
-        # contacts
-        positions = _2d_to_3d(self.contact_positions, axes)
+        d = deepcopy(self.to_dict())
+        d["ndim"] = 3
+        d["contact_positions"] = _2d_to_3d(self.contact_positions, axes)
         plane0 = _2d_to_3d(self.contact_plane_axes[:, 0, :], axes)
         plane1 = _2d_to_3d(self.contact_plane_axes[:, 1, :], axes)
-        plane_axes = np.concatenate([plane0[:, np.newaxis, :], plane1[:, np.newaxis, :]], axis=1)
-        probe3d.set_contacts(
-            positions=positions,
-            plane_axes=plane_axes,
-            shapes=self.contact_shapes.copy(),
-            shape_params=self.contact_shape_params.copy(),
-        )
-
-        # shape
+        d["contact_plane_axes"] = np.stack([plane0, plane1], axis=1)
         if self.probe_planar_contour is not None:
-            vertices3d = _2d_to_3d(self.probe_planar_contour, axes)
-            probe3d.set_planar_contour(vertices3d)
+            d["probe_planar_contour"] = _2d_to_3d(self.probe_planar_contour, axes)
 
-        if self.device_channel_indices is not None:
-            probe3d.device_channel_indices = self.device_channel_indices
-
-        return probe3d
+        return Probe.from_dict(d)
 
     def to_2d(self, axes: Literal["xy", "yz", "xz"] = "xy"):
         """
         Transform 3d probe to 2d probe.
 
-        Note: device_channel_indices are not copied.
+        Everything else (contact_ids, shank_ids, annotations, wiring, ...) is kept.
+        The orientation of the contacts is reset if they do not lie in the given plane.
 
         Parameters
         ----------
-        plane : "xy" | "yz" | "xz", default: "xy"
+        axes : "xy" | "yz" | "xz", default: "xy"
             The plane on which the 2D probe is defined.
         """
         assert self.ndim == 3, "To use to_2d you should start with a 3d probe"
 
-        probe2d = Probe(ndim=2, si_units=self.si_units)
-
-        # contacts
-        positions = _3d_to_2d(self.contact_positions, axes)
-        probe2d.set_contacts(
-            positions=positions, shapes=self.contact_shapes.copy(), shape_params=self.contact_shape_params.copy()
-        )
-
-        # shape
+        d = deepcopy(self.to_dict())
+        d["ndim"] = 2
+        d["contact_positions"] = _3d_to_2d(self.contact_positions, axes)
+        plane0 = _3d_to_2d(self.contact_plane_axes[:, 0, :], axes)
+        plane1 = _3d_to_2d(self.contact_plane_axes[:, 1, :], axes)
+        plane_axes = np.stack([plane0, plane1], axis=1)
+        contacts_in_plane = np.allclose(np.linalg.norm(plane_axes, axis=2), 1)
+        d["contact_plane_axes"] = plane_axes if contacts_in_plane else None
         if self.probe_planar_contour is not None:
-            vertices3d = _3d_to_2d(self.probe_planar_contour, axes)
-            probe2d.set_planar_contour(vertices3d)
+            d["probe_planar_contour"] = _3d_to_2d(self.probe_planar_contour, axes)
 
-        if self.device_channel_indices is not None:
-            probe2d.device_channel_indices = self.device_channel_indices
-
-        return probe2d
+        return Probe.from_dict(d)
 
     def get_contact_vertices(self) -> list:
         """
