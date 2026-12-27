@@ -70,6 +70,29 @@ def test_NP2_four_shank():
     assert "adc_sample_order" in probe.contact_annotations
 
 
+def test_NP2_sparse_first_shank(tmp_path):
+    # Only the right column is active on shank 0, but both are active on shank 1 (#469).
+    settings = tmp_path / "settings.xml"
+    settings.write_text("""<SETTINGS>
+        <INFO><VERSION>0.6.7</VERSION></INFO>
+        <SIGNALCHAIN>
+            <PROCESSOR name="Neuropix-PXI" libraryVersion="0.6.6">
+                <STREAM name="ProbeA"/>
+                <EDITOR>
+                    <NP_PROBE probe_part_number="NP2013">
+                        <CHANNELS CH143="0:0" CH48="0:1" CH49="0:1"/>
+                        <ELECTRODE_XPOS CH143="40" CH48="258" CH49="290"/>
+                        <ELECTRODE_YPOS CH143="705" CH48="0" CH49="0"/>
+                    </NP_PROBE>
+                </EDITOR>
+            </PROCESSOR>
+        </SIGNALCHAIN>
+        </SETTINGS>""")
+
+    probe = read_openephys_neuropixels(settings)
+    np.testing.assert_array_equal(probe.contact_ids, ["s1e0", "s1e1", "s0e95"])
+
+
 def test_NP_Ultra():
     # ProbeD (NP1121) matches its catalogue geometry
     probeD = read_openephys_neuropixels(
