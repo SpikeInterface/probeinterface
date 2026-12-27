@@ -1267,11 +1267,10 @@ def _parse_openephys_settings(
             if fix_x_position_for_oe_5 and oe_version < parse("0.6.0") and shank_ids is not None:
                 positions[:, 1] = positions[:, 1] - shank_pitch * shank_ids
 
-            # x offset so that the first column is at 0x
-            offset = np.min(positions[:, 0])
-            if shank_ids is not None:
-                offset -= np.min(shank_ids) * shank_pitch
-            positions[:, 0] -= offset
+            # The first active shank may lack left-column contacts. Infer the
+            # common offset from shank-local x coordinates across all shanks.
+            local_x = xpos if shank_ids is None else xpos - shank_ids * shank_pitch
+            positions[:, 0] -= np.min(local_x)
 
             y_pitch = float(pt_metadata["electrode_pitch_vert_um"])
             x_pitch = float(pt_metadata["electrode_pitch_horz_um"])
